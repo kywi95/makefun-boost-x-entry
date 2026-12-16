@@ -5,7 +5,14 @@ import { readFileSync } from "node:fs";
 
 const raw = readFileSync(new URL("./POSTS.json", import.meta.url), "utf8");
 const data = JSON.parse(raw) as { posts?: unknown };
-const posts = Array.isArray(data.posts) ? data.posts.filter((p) => typeof p === "string") : [];
+const listed = Array.isArray(data.posts) ? data.posts.filter((p) => typeof p === "string") : [];
+
+// Keep only well-formed X post addresses, once each, at most four.
+const postPattern = /^https:\/\/(?:www\.)?(?:x|twitter)\.com\/[A-Za-z0-9_]+\/status\/\d+$/;
+const posts = [...new Set(listed.filter((url) => postPattern.test(url)))].slice(0, 4);
+if (posts.length !== listed.length) {
+  console.error(`dropped ${listed.length - posts.length} duplicate or malformed post address(es)`);
+}
 
 console.log(`make.fun Boost X entry: ${posts.length} post(s)`);
 for (const url of posts) console.log(url);
